@@ -7,9 +7,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,6 +66,7 @@ class MainActivity : ComponentActivity() {
             TernakKuTheme {
                 val navController = rememberNavController()
                 val scope = rememberCoroutineScope()
+                val snackbarHostState = remember { SnackbarHostState() }
 
                 // Token kedaluwarsa (401) -> kembali ke login
                 LaunchedEffect(Unit) {
@@ -75,7 +79,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    snackbarHost = { SnackbarHost(snackbarHostState) }
+                ) { innerPadding ->
                     NavHost(
                         navController = navController,
                         startDestination = if (hasToken) Routes.HOME else Routes.LOGIN,
@@ -98,6 +105,7 @@ class MainActivity : ComponentActivity() {
                             val vm: KatalogViewModel =
                                 viewModel(factory = KatalogViewModelFactory(katalogRepository))
 
+                            // Muat ulang daftar setelah tambah / edit
                             val refresh by backStackEntry.savedStateHandle
                                 .getStateFlow("refresh", false)
                                 .collectAsState()
@@ -106,6 +114,22 @@ class MainActivity : ComponentActivity() {
                                     vm.load()
                                     backStackEntry.savedStateHandle["refresh"] = false
                                 }
+                            }
+
+                            // Pesan sukses dari layar tambah / edit
+                            val message by backStackEntry.savedStateHandle
+                                .getStateFlow<String?>("message", null)
+                                .collectAsState()
+                            LaunchedEffect(message) {
+                                message?.let {
+                                    backStackEntry.savedStateHandle["message"] = null
+                                    snackbarHostState.showSnackbar(it)
+                                }
+                            }
+
+                            // Pesan dari hapus
+                            LaunchedEffect(Unit) {
+                                vm.events.collect { snackbarHostState.showSnackbar(it) }
                             }
 
                             KatalogListScreen(
@@ -131,8 +155,10 @@ class MainActivity : ComponentActivity() {
                             AddKatalogScreen(
                                 viewModel = vm,
                                 onSuccess = {
-                                    navController.previousBackStackEntry
-                                        ?.savedStateHandle?.set("refresh", true)
+                                    navController.previousBackStackEntry?.savedStateHandle?.apply {
+                                        set("refresh", true)
+                                        set("message", "Data berhasil ditambahkan")
+                                    }
                                     navController.popBackStack()
                                 },
                                 onBack = { navController.popBackStack() }
@@ -150,8 +176,10 @@ class MainActivity : ComponentActivity() {
                             EditKatalogScreen(
                                 viewModel = vm,
                                 onSuccess = {
-                                    navController.previousBackStackEntry
-                                        ?.savedStateHandle?.set("refresh", true)
+                                    navController.previousBackStackEntry?.savedStateHandle?.apply {
+                                        set("refresh", true)
+                                        set("message", "Data berhasil diperbarui")
+                                    }
                                     navController.popBackStack()
                                 },
                                 onBack = { navController.popBackStack() }

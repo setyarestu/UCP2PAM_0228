@@ -5,8 +5,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.ternakku.data.KatalogRepository
 import com.example.ternakku.datamodel.Katalog
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
 data class KatalogUiState(
@@ -18,6 +21,9 @@ data class KatalogUiState(
 class KatalogViewModel(private val repository: KatalogRepository) : ViewModel() {
     private val _state = MutableStateFlow(KatalogUiState())
     val state: StateFlow<KatalogUiState> = _state
+
+    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val events: SharedFlow<String> = _events.asSharedFlow()
 
     init {
         load()
@@ -37,9 +43,12 @@ class KatalogViewModel(private val repository: KatalogRepository) : ViewModel() 
     fun delete(id: Int) {
         viewModelScope.launch {
             repository.delete(id)
-                .onSuccess { load() }
+                .onSuccess {
+                    _events.tryEmit("Data berhasil dihapus")
+                    load()
+                }
                 .onFailure {
-                    _state.value = _state.value.copy(error = it.message ?: "Gagal menghapus")
+                    _events.tryEmit(it.message ?: "Gagal menghapus")
                 }
         }
     }
