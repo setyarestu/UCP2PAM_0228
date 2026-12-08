@@ -8,6 +8,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -18,6 +21,9 @@ import com.example.ternakku.data.AuthRepository
 import com.example.ternakku.data.KatalogRepository
 import com.example.ternakku.data.local.TokenManager
 import com.example.ternakku.data.remote.RetrofitClient
+import com.example.ternakku.ui.AddKatalogScreen
+import com.example.ternakku.ui.AddKatalogViewModel
+import com.example.ternakku.ui.AddKatalogViewModelFactory
 import com.example.ternakku.ui.KatalogListScreen
 import com.example.ternakku.ui.KatalogViewModel
 import com.example.ternakku.ui.KatalogViewModelFactory
@@ -32,6 +38,7 @@ import kotlinx.coroutines.runBlocking
 object Routes {
     const val LOGIN = "login"
     const val HOME = "home"
+    const val ADD = "add"
 }
 
 class MainActivity : ComponentActivity() {
@@ -68,12 +75,24 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
-                        composable(Routes.HOME) {
+
+                        composable(Routes.HOME) { backStackEntry ->
                             val vm: KatalogViewModel =
                                 viewModel(factory = KatalogViewModelFactory(katalogRepository))
+
+                            val refresh by backStackEntry.savedStateHandle
+                                .getStateFlow("refresh", false)
+                                .collectAsState()
+                            LaunchedEffect(refresh) {
+                                if (refresh) {
+                                    vm.load()
+                                    backStackEntry.savedStateHandle["refresh"] = false
+                                }
+                            }
+
                             KatalogListScreen(
                                 viewModel = vm,
-                                onAdd = { Log.d("TernakKu", "Tambah (commit 10)") },
+                                onAdd = { navController.navigate(Routes.ADD) },
                                 onEdit = { Log.d("TernakKu", "Edit ${it.id} (commit 11)") },
                                 onLogout = {
                                     scope.launch {
@@ -83,6 +102,20 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 }
+                            )
+                        }
+
+                        composable(Routes.ADD) {
+                            val vm: AddKatalogViewModel =
+                                viewModel(factory = AddKatalogViewModelFactory(katalogRepository))
+                            AddKatalogScreen(
+                                viewModel = vm,
+                                onSuccess = {
+                                    navController.previousBackStackEntry
+                                        ?.savedStateHandle?.set("refresh", true)
+                                    navController.popBackStack()
+                                },
+                                onBack = { navController.popBackStack() }
                             )
                         }
                     }
