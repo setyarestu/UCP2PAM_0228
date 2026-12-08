@@ -9,6 +9,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.ternakku.datamodel.Katalog
+import java.text.NumberFormat
+import java.util.Locale
+
+private fun formatRupiah(value: Int): String =
+    "Rp " + NumberFormat.getNumberInstance(Locale("id", "ID")).format(value)
 
 @Composable
 fun KatalogListScreen(
@@ -23,24 +28,34 @@ fun KatalogListScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            FloatingActionButton(onClick = onAdd) { Text("+") }
+            ExtendedFloatingActionButton(onClick = onAdd) { Text("+ Tambah") }
         }
     ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Katalog Hewan", style = MaterialTheme.typography.headlineSmall)
+                Column {
+                    Text(
+                        "TernakKU",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        "${state.items.size} hewan terdaftar",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 TextButton(onClick = onLogout) { Text("Logout") }
             }
-            Spacer(Modifier.height(8.dp))
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
             when {
                 state.isLoading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -56,9 +71,12 @@ fun KatalogListScreen(
                     Button(onClick = { viewModel.load() }) { Text("Coba lagi") }
                 }
                 state.items.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    Text("Belum ada data hewan")
+                    Text("Belum ada data hewan. Tekan + Tambah untuk mulai.")
                 }
-                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                else -> LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 88.dp)
+                ) {
                     items(state.items) { item ->
                         KatalogItemCard(
                             item = item,
@@ -75,12 +93,12 @@ fun KatalogListScreen(
         AlertDialog(
             onDismissRequest = { itemToDelete = null },
             title = { Text("Hapus data?") },
-            text = { Text("${item.nama} akan dihapus.") },
+            text = { Text("${item.nama} akan dihapus dan tidak bisa dikembalikan.") },
             confirmButton = {
                 TextButton(onClick = {
                     item.id?.let { viewModel.delete(it) }
                     itemToDelete = null
-                }) { Text("Hapus") }
+                }) { Text("Hapus", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { itemToDelete = null }) { Text("Batal") }
@@ -95,17 +113,38 @@ private fun KatalogItemCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        )
+    ) {
         Column(Modifier.padding(16.dp)) {
-            Text(item.nama, style = MaterialTheme.typography.titleMedium)
-            Text(item.jenis, style = MaterialTheme.typography.bodyMedium)
-            Text("Rp ${item.harga}", style = MaterialTheme.typography.bodyMedium)
-            if (item.deskripsi.isNotBlank()) {
-                Text(item.deskripsi, style = MaterialTheme.typography.bodySmall)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(item.nama, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    formatRupiah(item.harga),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(item.jenis, style = MaterialTheme.typography.labelLarge)
+            if (item.deskripsi.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(item.deskripsi, style = MaterialTheme.typography.bodyMedium)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
                 TextButton(onClick = onEdit) { Text("Edit") }
-                TextButton(onClick = onDelete) { Text("Hapus") }
+                TextButton(onClick = onDelete) {
+                    Text("Hapus", color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }
