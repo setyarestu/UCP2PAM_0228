@@ -1,6 +1,7 @@
 ﻿package com.example.ternakku.data.remote
 
 import com.example.ternakku.data.local.TokenManager
+import com.example.ternakku.util.SessionEvents
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
@@ -12,6 +13,14 @@ class AuthInterceptor(private val tokenManager: TokenManager) : Interceptor {
         val request = chain.request().newBuilder().apply {
             if (!token.isNullOrBlank()) addHeader("Authorization", "Bearer $token")
         }.build()
-        return chain.proceed(request)
+
+        val response = chain.proceed(request)
+
+        val isLoginCall = request.url.encodedPath.contains("login")   // SESUAIKAN dengan path login
+        if (response.code == 401 && !isLoginCall) {
+            runBlocking { tokenManager.clearToken() }
+            SessionEvents.notifyUnauthorized()
+        }
+        return response
     }
 }

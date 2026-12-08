@@ -35,6 +35,7 @@ import com.example.ternakku.ui.LoginScreen
 import com.example.ternakku.ui.LoginViewModel
 import com.example.ternakku.ui.LoginViewModelFactory
 import com.example.ternakku.ui.theme.TernakKuTheme
+import com.example.ternakku.util.SessionEvents
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -62,6 +63,17 @@ class MainActivity : ComponentActivity() {
             TernakKuTheme {
                 val navController = rememberNavController()
                 val scope = rememberCoroutineScope()
+
+                // Token kedaluwarsa (401) -> kembali ke login
+                LaunchedEffect(Unit) {
+                    SessionEvents.unauthorized.collect {
+                        if (navController.currentDestination?.route != Routes.LOGIN) {
+                            navController.navigate(Routes.LOGIN) {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                            }
+                        }
+                    }
+                }
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     NavHost(
