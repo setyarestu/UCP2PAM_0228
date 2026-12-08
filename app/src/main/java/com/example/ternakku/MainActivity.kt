@@ -1,7 +1,6 @@
 package com.example.ternakku
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,9 +13,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.ternakku.data.AuthRepository
 import com.example.ternakku.data.KatalogRepository
 import com.example.ternakku.data.local.TokenManager
@@ -24,6 +25,9 @@ import com.example.ternakku.data.remote.RetrofitClient
 import com.example.ternakku.ui.AddKatalogScreen
 import com.example.ternakku.ui.AddKatalogViewModel
 import com.example.ternakku.ui.AddKatalogViewModelFactory
+import com.example.ternakku.ui.EditKatalogScreen
+import com.example.ternakku.ui.EditKatalogViewModel
+import com.example.ternakku.ui.EditKatalogViewModelFactory
 import com.example.ternakku.ui.KatalogListScreen
 import com.example.ternakku.ui.KatalogViewModel
 import com.example.ternakku.ui.KatalogViewModelFactory
@@ -39,6 +43,8 @@ object Routes {
     const val LOGIN = "login"
     const val HOME = "home"
     const val ADD = "add"
+    const val EDIT = "edit/{id}"
+    fun edit(id: Int) = "edit/$id"
 }
 
 class MainActivity : ComponentActivity() {
@@ -93,7 +99,9 @@ class MainActivity : ComponentActivity() {
                             KatalogListScreen(
                                 viewModel = vm,
                                 onAdd = { navController.navigate(Routes.ADD) },
-                                onEdit = { Log.d("TernakKu", "Edit ${it.id} (commit 11)") },
+                                onEdit = { item ->
+                                    item.id?.let { navController.navigate(Routes.edit(it)) }
+                                },
                                 onLogout = {
                                     scope.launch {
                                         tokenManager.clearToken()
@@ -109,6 +117,25 @@ class MainActivity : ComponentActivity() {
                             val vm: AddKatalogViewModel =
                                 viewModel(factory = AddKatalogViewModelFactory(katalogRepository))
                             AddKatalogScreen(
+                                viewModel = vm,
+                                onSuccess = {
+                                    navController.previousBackStackEntry
+                                        ?.savedStateHandle?.set("refresh", true)
+                                    navController.popBackStack()
+                                },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        composable(
+                            route = Routes.EDIT,
+                            arguments = listOf(navArgument("id") { type = NavType.IntType })
+                        ) { backStackEntry ->
+                            val id = backStackEntry.arguments?.getInt("id") ?: 0
+                            val vm: EditKatalogViewModel = viewModel(
+                                factory = EditKatalogViewModelFactory(katalogRepository, id)
+                            )
+                            EditKatalogScreen(
                                 viewModel = vm,
                                 onSuccess = {
                                     navController.previousBackStackEntry
