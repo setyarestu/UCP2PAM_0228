@@ -1,4 +1,4 @@
-﻿package com.example.ternakku.ui
+package com.example.ternakku.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +23,8 @@ fun KatalogListScreen(
     onLogout: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
+    val filtered by viewModel.filtered.collectAsState()
+    val query by viewModel.query.collectAsState()
     var itemToDelete by remember { mutableStateOf<Katalog?>(null) }
 
     Scaffold(
@@ -56,6 +58,14 @@ fun KatalogListScreen(
                 TextButton(onClick = onLogout) { Text("Logout") }
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            OutlinedTextField(
+                value = query,
+                onValueChange = { viewModel.setQuery(it) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Cari nama atau jenis") },
+                singleLine = true
+            )
+            Spacer(Modifier.height(8.dp))
 
             when {
                 state.isLoading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -70,14 +80,14 @@ fun KatalogListScreen(
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { viewModel.load() }) { Text("Coba lagi") }
                 }
-                state.items.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    Text("Belum ada data hewan. Tekan + Tambah untuk mulai.")
+                filtered.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
+                    Text(if (state.items.isEmpty()) "Belum ada data hewan. Tekan + Tambah untuk mulai." else "Tidak ada hasil untuk pencarian ini.")
                 }
                 else -> LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
-                    items(state.items) { item ->
+                    items(filtered) { item ->
                         KatalogItemCard(
                             item = item,
                             onEdit = { onEdit(item) },

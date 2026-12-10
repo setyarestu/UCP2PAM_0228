@@ -1,4 +1,4 @@
-﻿package com.example.ternakku.ui
+package com.example.ternakku.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class KatalogUiState(
@@ -25,6 +28,20 @@ class KatalogViewModel(private val repository: KatalogRepository) : ViewModel() 
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val events: SharedFlow<String> = _events.asSharedFlow()
 
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query
+
+    // Daftar hewan yang sudah difilter berdasarkan kata kunci (nama atau jenis)
+    val filtered: StateFlow<List<Katalog>> =
+        combine(_state, _query) { s, q ->
+            val kata = q.trim().lowercase()
+            if (kata.isEmpty()) s.items
+            else s.items.filter {
+                it.nama.lowercase().contains(kata) || it.jenis.lowercase().contains(kata)
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun setQuery(q: String) { _query.value = q }
     init {
         load()
     }
