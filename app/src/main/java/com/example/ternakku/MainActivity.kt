@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
                         composable(Routes.LOGIN) {
                             val vm: LoginViewModel =
                                 viewModel(factory = LoginViewModelFactory(repository))
+
                             LoginScreen(
                                 viewModel = vm,
                                 onLoginSuccess = {
