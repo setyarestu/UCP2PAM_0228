@@ -1,4 +1,4 @@
-﻿package com.example.ternakku.ui
+package com.example.ternakku.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -37,7 +37,7 @@ fun AddKatalogScreen(
 
         OutlinedTextField(
             value = nama,
-            onValueChange = { nama = it },
+            onValueChange = { nama = it.filter { c -> !c.isDigit() } },
             label = { Text("Nama") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -45,7 +45,7 @@ fun AddKatalogScreen(
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = jenis,
-            onValueChange = { jenis = it },
+            onValueChange = { jenis = it.filter { c -> !c.isDigit() } },
             label = { Text("Jenis") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
